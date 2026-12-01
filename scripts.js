@@ -7,8 +7,89 @@ let currentTemperatures = null;
 let currentPrecipitation = null;
 let currentLatitude = null;  // Store latitude for auto hemisphere detection
 let isManualInput = false;   // Flag to track if using manual input
+let currentCountryCode = null;
 let koppenData = {};
-const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+let currentLanguage = 'en';
+let months = localeMonths[0];
+const translatedKoppenData = {};
+let languageRequest = 0;
+
+function t(key, params = {}) {
+    const text = localeMessages[key][localeCodes.indexOf(currentLanguage)];
+    return text.replace(/\{(\w+)\}/g, (match, name) =>
+        Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match
+    );
+}
+
+function getCountryName(code) {
+    const original = countryNames[code] || code;
+    if (currentLanguage === 'en' || !countryNames[code]) return original;
+    const localized = new Intl.DisplayNames([currentLanguage], { type: 'region' }).of(code);
+    return localized === code ? original : localized;
+}
+
+async function setLanguage(language) {
+    const request = ++languageRequest;
+    if (!localeCodes.includes(language)) {
+        console.error('Unsupported language:', language);
+        document.getElementById('languageSelect').value = currentLanguage;
+        return;
+    }
+
+    if (language !== 'en' && !translatedKoppenData[language]) {
+        try {
+            const response = await fetch(`locales/koppen-${language}.json`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            translatedKoppenData[language] = await response.json();
+        } catch (error) {
+            if (request === languageRequest) {
+                document.getElementById('languageSelect').value = currentLanguage;
+                console.error('Unable to load language:', error);
+                alert(t('localeError', { error: error.message }));
+            }
+            return;
+        }
+    }
+    if (request !== languageRequest) return;
+
+    currentLanguage = language;
+    months = localeMonths[localeCodes.indexOf(language)];
+    document.documentElement.lang = language;
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+        element.textContent = t(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+        element.placeholder = t(element.dataset.i18nPlaceholder);
+    });
+    Array.from(document.getElementById('countrySelect').options).forEach(option => {
+        if (option.value) option.textContent = getCountryName(option.value);
+    });
+    const citySearch = document.getElementById('citySearch');
+    citySearch.placeholder = citySearch.disabled ? t('searchCities') : t('searchCount', { count: currentCities.length });
+    if (document.getElementById('cityDropdown').classList.contains('active')) {
+        citySearch.dispatchEvent(new Event('input'));
+    }
+
+    if (chart) {
+        if (currentCountryCode) {
+            currentCountryName = getCountryName(currentCountryCode);
+            document.getElementById('infoCountry').textContent = currentCountryName;
+            chart.options.plugins.title.text = `${currentCityName}, ${currentCountryName}`;
+        }
+        chart.data.labels = months;
+        chart.data.datasets[0].label = t('precipitation');
+        chart.data.datasets[1].label = t('temperature');
+        chart.options.plugins.subtitle.text = t('attribution');
+        chart.options.scales['y-temp'].title.text = t('temperature');
+        chart.options.scales['y-precip'].title.text = t('precipitation');
+        updateMonthlyValuesTable(currentTemperatures, currentPrecipitation);
+        chart.update('none');
+    }
+    const result = document.getElementById('koppenResult');
+    if (result.style.display !== 'none') {
+        renderClassificationResult(document.getElementById('koppenCode').textContent);
+    }
+}
 
 // Parallax effect
 function updateParallax() {
@@ -40,10 +121,15 @@ async function loadCountryCodes() {
 // Load Köppen climate descriptions
 async function loadKoppenData() {
     try {
-        const response = await fetch('https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/koppen-climate-data.json');
+        const response = await fetch('koppen-climate-data.json');
         if (response.ok) {
             koppenData = await response.json();
             console.log('Köppen data loaded');
+            if (document.getElementById('koppenResult').style.display !== 'none') {
+                renderClassificationResult(document.getElementById('koppenCode').textContent);
+            }
+        } else {
+            console.error('Failed to load Köppen data:', response.status);
         }
     } catch (error) {
         console.error('Error loading Köppen data:', error);
@@ -89,11 +175,17 @@ async function loadContinent() {
     if (!continent) return;
 
     // Reset dependent dropdowns
-    document.getElementById('countrySelect').innerHTML = '<option value="">-- Select Country --</option>';
+    const countrySelect = document.getElementById('countrySelect');
+    countrySelect.replaceChildren();
+    const defaultCountry = document.createElement('option');
+    defaultCountry.value = '';
+    defaultCountry.dataset.i18n = 'selectCountry';
+    defaultCountry.textContent = t('selectCountry');
+    countrySelect.appendChild(defaultCountry);
     document.getElementById('countrySelect').disabled = true;
     document.getElementById('citySearch').value = '';
     document.getElementById('citySearch').disabled = true;
-    document.getElementById('citySearch').placeholder = 'Type to search cities...';
+    document.getElementById('citySearch').placeholder = t('searchCities');
     document.getElementById('citySelect').value = '';
     document.getElementById('cityDropdown').innerHTML = '';
     document.getElementById('cityDropdown').classList.remove('active');
@@ -186,18 +278,18 @@ async function loadContinent() {
                     populateCountries();
                     document.getElementById('continentLoading').style.display = 'none';
                 } else {
-                    throw new Error('No data found in CSV file');
+                    throw new Error(t('noData'));
                 }
             },
             error: function (error) {
                 console.error('Error parsing CSV:', error);
-                alert('Error parsing data. Please check the CSV format.');
+                alert(t('csvError'));
                 document.getElementById('continentLoading').style.display = 'none';
             }
         });
     } catch (error) {
         console.error('Error fetching CSV:', error);
-        alert(`Error loading data: ${error.message}`);
+        alert(t('loadError', { error: error.message }));
         document.getElementById('continentLoading').style.display = 'none';
     }
 }
@@ -210,7 +302,7 @@ function populateCountries() {
     countries.forEach(code => {
         const option = document.createElement('option');
         option.value = code;
-        option.textContent = countryNames[code] || code;
+        option.textContent = getCountryName(code);
         countrySelect.appendChild(option);
     });
 
@@ -244,7 +336,7 @@ function loadCountry() {
 
     if (!countryCode) {
         citySearch.disabled = true;
-        citySearch.placeholder = 'Type to search cities...';
+        citySearch.placeholder = t('searchCities');
         return;
     }
 
@@ -256,7 +348,7 @@ function loadCountry() {
         .sort((a, b) => a.name.localeCompare(b.name));
 
     citySearch.disabled = false;
-    citySearch.placeholder = `Search ${currentCities.length} cities...`;
+    citySearch.placeholder = t('searchCount', { count: currentCities.length });
     citySearch.focus();
 }
 
@@ -332,7 +424,10 @@ function renderDropdown(cities, query) {
     dropdown.innerHTML = '';
 
     if (cities.length === 0) {
-        dropdown.innerHTML = '<div class="city-dropdown-empty">No cities found matching "' + escapeHtml(query) + '"</div>';
+        const empty = document.createElement('div');
+        empty.className = 'city-dropdown-empty';
+        empty.textContent = t('noCities', { query });
+        dropdown.appendChild(empty);
         dropdown.classList.add('active');
         return;
     }
@@ -342,7 +437,7 @@ function renderDropdown(cities, query) {
     if (totalMatches > 20) {
         const info = document.createElement('div');
         info.className = 'city-dropdown-info';
-        info.textContent = `Showing 20 of ${totalMatches} matches. Type more to narrow down.`;
+        info.textContent = t('moreCities', { count: totalMatches });
         dropdown.appendChild(info);
     }
 
@@ -454,13 +549,13 @@ function loadCity() {
         console.error('Error parsing climate data:', error);
         console.error('Temperature string was:', cityData.temperatures);
         console.error('Precipitation string was:', cityData.precipitation);
-        alert('Error parsing climate data for this city:\n' + error.message + '\n\nPlease try another city or check the console for details.');
+        alert(t('parseCityError'));
         return;
     }
 
     // Update info display
     document.getElementById('infoCity').textContent = cityData.city;
-    document.getElementById('infoCountry').textContent = countryNames[cityData.country] || cityData.country;
+    document.getElementById('infoCountry').textContent = getCountryName(cityData.country);
     document.getElementById('infoCoords').textContent = `${cityData.lat}°, ${cityData.lon}°`;
 
     // Calculate mean temperature and total precipitation
@@ -478,9 +573,10 @@ function loadCity() {
     // Store latitude for hemisphere auto-detection and mark as database input
     currentLatitude = parseFloat(cityData.lat);
     isManualInput = false;
+    currentCountryCode = cityData.country;
 
     // Generate diagram
-    generateDiagram(temperatures, precipitation, cityData.city, countryNames[cityData.country] || cityData.country);
+    generateDiagram(temperatures, precipitation, cityData.city, getCountryName(cityData.country));
 }
 
 // Track current location for export
@@ -492,7 +588,7 @@ function updateMonthlyValuesTable(temperatures, precipitation) {
     table.replaceChildren();
 
     const caption = table.createCaption();
-    caption.textContent = 'Monthly climate values';
+    caption.textContent = t('monthlyValues');
     const header = table.createTHead().insertRow();
     ['', ...months].forEach(text => {
         const cell = document.createElement('th');
@@ -503,8 +599,8 @@ function updateMonthlyValuesTable(temperatures, precipitation) {
 
     const body = table.createTBody();
     [
-        ['Average temperature (°C)', temperatures],
-        ['Precipitation (mm)', precipitation]
+        [t('averageTemperature'), temperatures],
+        [t('precipitation'), precipitation]
     ].forEach(([label, values]) => {
         const row = body.insertRow();
         const heading = document.createElement('th');
@@ -636,7 +732,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
             datasets: [
                 {
                     type: 'bar',
-                    label: 'Precipitation (mm)',
+                    label: t('precipitation'),
                     data: precipitation,
                     backgroundColor: 'rgba(54, 162, 235, 0.6)',
                     borderColor: 'rgba(54, 162, 235, 1)',
@@ -648,7 +744,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                 },
                 {
                     type: 'line',
-                    label: 'Temperature (°C)',
+                    label: t('temperature'),
                     data: temperatures,
                     borderColor: 'rgb(255, 99, 132)',
                     backgroundColor: 'rgba(255, 99, 132, 0.1)',
@@ -684,7 +780,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                 },
                 subtitle: {
                     display: true,
-                    text: 'Created at climate-data.eu - Sources: WorldClim and Geonames - CC BY 4.0',
+                    text: t('attribution'),
                     font: {
                         size: 10,
                         style: 'italic'
@@ -727,7 +823,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                     },
                     title: {
                         display: true,
-                        text: 'Temperature (°C)',
+                        text: t('temperature'),
                         color: 'rgb(255, 99, 132)',
                         font: {
                             size: 14,
@@ -755,7 +851,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                     },
                     title: {
                         display: true,
-                        text: 'Precipitation (mm)',
+                        text: t('precipitation'),
                         color: 'rgb(54, 162, 235)',
                         font: {
                             size: 14,
@@ -783,22 +879,22 @@ function generateManualDiagram() {
 
     // Validate inputs
     if (!city) {
-        alert('Please enter a city/place name');
+        alert(t('enterCity'));
         return;
     }
 
     if (!country) {
-        alert('Please enter a country/region');
+        alert(t('enterCountry'));
         return;
     }
 
     if (!tempInput) {
-        alert('Please enter temperature values');
+        alert(t('enterTemp'));
         return;
     }
 
     if (!precipInput) {
-        alert('Please enter precipitation values');
+        alert(t('enterPrecip'));
         return;
     }
 
@@ -807,7 +903,7 @@ function generateManualDiagram() {
         const temperatures = tempInput.split(',').map(v => {
             const num = parseFloat(v.trim());
             if (isNaN(num)) {
-                throw new Error('Invalid temperature value: ' + v);
+                throw new Error(t('invalidTemp', { value: v }));
             }
             return num;
         });
@@ -816,19 +912,19 @@ function generateManualDiagram() {
         const precipitation = precipInput.split(',').map(v => {
             const num = parseFloat(v.trim());
             if (isNaN(num)) {
-                throw new Error('Invalid precipitation value: ' + v);
+                throw new Error(t('invalidPrecip', { value: v }));
             }
             return num;
         });
 
         // Validate array lengths
         if (temperatures.length !== 12) {
-            alert(`Temperature values: expected 12, got ${temperatures.length}`);
+            alert(t('tempCount', { count: temperatures.length }));
             return;
         }
 
         if (precipitation.length !== 12) {
-            alert(`Precipitation values: expected 12, got ${precipitation.length}`);
+            alert(t('precipCount', { count: precipitation.length }));
             return;
         }
 
@@ -848,19 +944,20 @@ function generateManualDiagram() {
         // Mark as manual input (no coordinates available)
         isManualInput = true;
         currentLatitude = null;
+        currentCountryCode = null;
 
         // Generate diagram
         generateDiagram(temperatures, precipitation, city, country);
 
     } catch (error) {
-        alert('Error parsing data: ' + error.message);
+        alert(t('parseError', { error: error.message }));
     }
 }
 
 // Export chart as PNG
 function exportChart() {
     if (!chart) {
-        alert('Please generate a diagram first');
+        alert(t('generateFirst'));
         return;
     }
 
@@ -875,7 +972,7 @@ function exportChart() {
     ctx.drawImage(valuesCanvas, 0, chartCanvas.height);
     canvas.toBlob(function (blob) {
         if (!blob) {
-            alert('Unable to export the diagram as a PNG.');
+            alert(t('exportError'));
             return;
         }
         const url = URL.createObjectURL(blob);
@@ -898,7 +995,7 @@ function exportChart() {
 // Köppen Climate Classification Functions
 function classifyClimate() {
     if (!currentTemperatures || !currentPrecipitation) {
-        alert('Please generate a climate diagram first');
+        alert(t('generateFirst'));
         return;
     }
 
@@ -906,16 +1003,21 @@ function classifyClimate() {
 
     if (code) {
         document.getElementById('koppenCode').textContent = code;
-        document.getElementById('koppenDesc').innerHTML = getKoppenDescription(code);
-        // Add warning if manual input and not sure
-        if (isManualInput) {
-            const hemisphere = document.querySelector('input[name="manualHemisphere"]:checked')?.value;
-            if (hemisphere === 'notsure') {
-                document.getElementById('koppenDesc').innerHTML += '<br><br><div class="alert alert-warning text-dark p-2 mt-2" style="font-size: 0.9rem;">⚠️ <strong>Warning:</strong> Hemisphere was auto-detected based on temperature. Classification may be inaccurate for tropical highlands or regions where the rainy season significantly cools the summer (e.g., Addis Ababa).</div>';
-            }
-        }
-
+        renderClassificationResult(code);
         document.getElementById('koppenResult').style.display = 'block';
+    }
+}
+
+function renderClassificationResult(code) {
+    const desc = document.getElementById('koppenDesc');
+    desc.innerHTML = getKoppenDescription(code);
+    const hemisphere = document.querySelector('input[name="manualHemisphere"]:checked')?.value;
+    if (isManualInput && hemisphere === 'notsure') {
+        const warning = document.createElement('div');
+        warning.className = 'alert alert-warning text-dark p-2 mt-2';
+        warning.style.fontSize = '0.9rem';
+        warning.textContent = t('warning');
+        desc.appendChild(warning);
     }
 }
 
@@ -1101,8 +1203,13 @@ function getKoppenDescription(code) {
     const climate = koppenData[code];
 
     if (climate) {
-        return `<strong>${climate.name}</strong><br>${climate.desc}<br><br><a href="${climate.wiki}" target="_blank" style="color: white; text-decoration: underline;">Learn more on Wikipedia →</a>`;
+        const translated = currentLanguage === 'en' ? climate : translatedKoppenData[currentLanguage][code];
+        if (!translated) {
+            console.error('Missing climate translation:', currentLanguage, code);
+            return escapeHtml(t('classificationComplete', { code }));
+        }
+        return `<strong>${escapeHtml(translated.name)}</strong><br>${escapeHtml(translated.desc)}<br><br><a href="${climate.wiki}" target="_blank" rel="noopener" style="color: white; text-decoration: underline;">${escapeHtml(t('learnMore'))}</a>`;
     }
 
-    return 'Climate classification complete. Code: ' + code;
+    return escapeHtml(t('classificationComplete', { code }));
 }

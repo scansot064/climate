@@ -27,6 +27,11 @@ Built on a robust foundation of vanilla JavaScript, utilizing popular libraries:
 ✔ Output & Usability
 Each chart includes a fixed-height table of monthly average temperatures and precipitation, aligned with the months. The table is included when exporting a chart as a PNG.
 
+✔ Languages
+Choose English, Spanish, French, Italian, German, Simplified Chinese, Korean, Japanese, Portuguese, or Russian in the header. Interface text, country names, chart labels, exported charts, and Köppen descriptions follow the selected language. City names and manual inputs remain unchanged. Manual monthly values must be comma-separated, using a decimal point when needed.
+
+Interface translations and month names are maintained in `locales.js`, in the language order defined by `localeCodes`. English Köppen descriptions are in `koppen-climate-data.json`; translations are in `locales/koppen-<language>.json`, keyed by the same climate codes. Serve the project over HTTP so the browser can load these JSON files.
+
 
 🗺️ Current Roadmap
 
@@ -36,4 +41,4 @@ Station Expansion: Integrate climate stations from underrepresented regions, inc
 
 Better mobile experience.
 
-Other languages than English. Providing diagrams and UI in German, Spanish, French, Italian, Japanese, Chinese, or Russian.
+Additional languages.

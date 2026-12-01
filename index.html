@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Climate Diagram Generator - Bootstrap Version</title>
+    <title data-i18n="pageTitle">Climate Diagram Generator</title>
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -39,8 +39,21 @@
         <div class="card shadow-lg border-0 overflow-hidden card-transparent">
             <!-- Header -->
             <div class="card-header bg-gradient-primary text-white text-center py-3 border-0">
-                <h1 class="display-6 fw-bold mb-1">Climate Diagram Generator</h1>
-                <p class="lead mb-0 opacity-75 fs-6">Select a city from 150,000+ locations worldwide</p>
+                <h1 class="display-6 fw-bold mb-1" data-i18n="pageTitle">Climate Diagram Generator</h1>
+                <p class="lead mb-2 opacity-75 fs-6" data-i18n="subtitle">Select a city from 150,000+ locations worldwide</p>
+                <label for="languageSelect" class="visually-hidden" data-i18n="language">Language</label>
+                <select id="languageSelect" class="form-select form-select-sm w-auto mx-auto" onchange="setLanguage(this.value)">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                    <option value="it">Italiano</option>
+                    <option value="de">Deutsch</option>
+                    <option value="zh">简体中文</option>
+                    <option value="ko">한국어</option>
+                    <option value="ja">日本語</option>
+                    <option value="pt">Português</option>
+                    <option value="ru">Русский</option>
+                </select>
             </div>
 
             <div class="row g-0">
@@ -53,40 +66,40 @@
                             <h2 class="accordion-header" id="headingOne">
                                 <button class="accordion-button" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-                                    <strong class="text-primary">Select Location</strong>
+                                    <strong class="text-primary" data-i18n="selectLocation">Select Location</strong>
                                 </button>
                             </h2>
                             <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne"
                                 data-bs-parent="#inputAccordion">
                                 <div class="accordion-body">
                                     <div class="mb-3">
-                                        <label for="continentSelect" class="form-label fw-bold">Continent</label>
+                                        <label for="continentSelect" class="form-label fw-bold" data-i18n="continent">Continent</label>
                                         <select id="continentSelect" class="form-select" onchange="loadContinent()">
-                                            <option value="">-- Select Continent --</option>
-                                            <option value="test">🧪 TEST (Fake Data)</option>
-                                            <option value="africa">Africa</option>
-                                            <option value="asia">Asia</option>
-                                            <option value="europe">Europe</option>
-                                            <option value="north-america">North America</option>
-                                            <option value="south-america">South America</option>
-                                            <option value="oceania">Oceania</option>
-                                            <option value="arctic">Arctic</option>
-                                            <option value="antarctic">Antarctic</option>
+                                            <option value="" data-i18n="selectContinent">-- Select Continent --</option>
+                                            <option value="test" data-i18n="testData">🧪 TEST (Fake Data)</option>
+                                            <option value="africa" data-i18n="africa">Africa</option>
+                                            <option value="asia" data-i18n="asia">Asia</option>
+                                            <option value="europe" data-i18n="europe">Europe</option>
+                                            <option value="north-america" data-i18n="northAmerica">North America</option>
+                                            <option value="south-america" data-i18n="southAmerica">South America</option>
+                                            <option value="oceania" data-i18n="oceania">Oceania</option>
+                                            <option value="arctic" data-i18n="arctic">Arctic</option>
+                                            <option value="antarctic" data-i18n="antarctic">Antarctic</option>
                                         </select>
                                         <div id="continentLoading" class="text-muted small mt-1 fst-italic"
-                                            style="display:none;">Loading...</div>
+                                            style="display:none;" data-i18n="loading">Loading...</div>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="countrySelect" class="form-label fw-bold">Country</label>
+                                        <label for="countrySelect" class="form-label fw-bold" data-i18n="country">Country</label>
                                         <select id="countrySelect" class="form-select" onchange="loadCountry()"
                                             disabled>
-                                            <option value="">-- Select Country --</option>
+                                            <option value="" data-i18n="selectCountry">-- Select Country --</option>
                                         </select>
                                     </div>
 
                                     <div class="mb-3 position-relative">
-                                        <label for="citySearch" class="form-label fw-bold">City</label>
+                                        <label for="citySearch" class="form-label fw-bold" data-i18n="city">City</label>
                                         <div class="city-autocomplete-container">
                                             <input type="text" id="citySearch" class="form-control"
                                                 placeholder="Type to search cities..." disabled autocomplete="off">
@@ -98,12 +111,12 @@
                                     <div id="locationInfo"
                                         class="alert alert-primary border-start border-4 border-primary"
                                         style="display:none;">
-                                        <p class="mb-1"><strong>Location:</strong> <span id="infoCity"></span></p>
-                                        <p class="mb-1"><strong>Country:</strong> <span id="infoCountry"></span></p>
-                                        <p class="mb-1"><strong>Coordinates:</strong> <span id="infoCoords"></span></p>
-                                        <p class="mb-1"><strong>Mean Yearly Temperature:</strong> <span
+                                        <p class="mb-1"><strong data-i18n="locationLabel">Location:</strong> <span id="infoCity"></span></p>
+                                        <p class="mb-1"><strong data-i18n="countryLabel">Country:</strong> <span id="infoCountry"></span></p>
+                                        <p class="mb-1"><strong data-i18n="coordinatesLabel">Coordinates:</strong> <span id="infoCoords"></span></p>
+                                        <p class="mb-1"><strong data-i18n="meanTempLabel">Mean Yearly Temperature:</strong> <span
                                                 id="infoMeanTemp"></span></p>
-                                        <p class="mb-0"><strong>Total Yearly Precipitation:</strong> <span
+                                        <p class="mb-0"><strong data-i18n="totalPrecipLabel">Total Yearly Precipitation:</strong> <span
                                                 id="infoTotalPrecip"></span></p>
                                     </div>
                                 </div>
@@ -115,75 +128,75 @@
                             <h2 class="accordion-header" id="headingTwo">
                                 <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
                                     data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
-                                    <strong class="text-primary">Input Your Own Data</strong>
+                                    <strong class="text-primary" data-i18n="manualInput">Input Your Own Data</strong>
                                 </button>
                             </h2>
                             <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo"
                                 data-bs-parent="#inputAccordion">
                                 <div class="accordion-body">
                                     <div class="mb-3">
-                                        <label for="manualCity" class="form-label fw-bold">City/Place Name</label>
+                                        <label for="manualCity" class="form-label fw-bold" data-i18n="cityPlace">City/Place Name</label>
                                         <input type="text" id="manualCity" class="form-control"
-                                            placeholder="e.g., My Town">
+                                            placeholder="e.g., My Town" data-i18n-placeholder="cityExample">
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="manualCountry" class="form-label fw-bold">Country/Region</label>
+                                        <label for="manualCountry" class="form-label fw-bold" data-i18n="countryRegion">Country/Region</label>
                                         <input type="text" id="manualCountry" class="form-control"
-                                            placeholder="e.g., My Country">
+                                            placeholder="e.g., My Country" data-i18n-placeholder="countryExample">
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="manualTemp" class="form-label fw-bold">Temperatures (°C)</label>
+                                        <label for="manualTemp" class="form-label fw-bold" data-i18n="temperatures">Temperatures (°C)</label>
                                         <input type="text" id="manualTemp" class="form-control"
-                                            placeholder="12 values: 10, 12...">
-                                        <div class="form-text">Example: 10, 12, 15, 18, 22, 25, 28, 27, 24, 19, 14, 11
-                                        </div>
+                                            placeholder="12 values: 10, 12..." data-i18n-placeholder="tempPlaceholder">
+                                        <div class="form-text" data-i18n="tempExample">Example: 10, 12, 15, 18, 22, 25, 28, 27, 24, 19, 14, 11</div>
                                     </div>
 
                                     <div class="mb-3">
-                                        <label for="manualPrecip" class="form-label fw-bold">Precipitation (mm)</label>
+                                        <label for="manualPrecip" class="form-label fw-bold" data-i18n="precipitation">Precipitation (mm)</label>
                                         <input type="text" id="manualPrecip" class="form-control"
-                                            placeholder="12 values: 65, 55...">
-                                        <div class="form-text">Example: 65, 55, 50, 55, 70, 80, 60, 65, 75, 85, 80, 70
-                                        </div>
+                                            placeholder="12 values: 65, 55..." data-i18n-placeholder="precipPlaceholder">
+                                        <div class="form-text" data-i18n="precipExample">Example: 65, 55, 50, 55, 70, 80, 60, 65, 75, 85, 80, 70</div>
                                     </div>
 
+                                    <p class="form-text" data-i18n="numberFormat">Separate values with commas; use a decimal point for decimals.</p>
+
                                     <div class="mb-3">
-                                        <label class="form-label fw-bold">Hemisphere (for Köppen)</label>
+                                        <label class="form-label fw-bold" data-i18n="hemisphere">Hemisphere (for Köppen)</label>
                                         <div class="d-flex gap-3">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="radio" name="manualHemisphere"
                                                     value="north" id="hemiNorth" checked>
-                                                <label class="form-check-label" for="hemiNorth">Northern</label>
+                                                <label class="form-check-label" for="hemiNorth" data-i18n="northern">Northern</label>
                                             </div>
                                             <div class="form-check">
                                                 <input class="form-check-input" type="radio" name="manualHemisphere"
                                                     value="south" id="hemiSouth">
-                                                <label class="form-check-label" for="hemiSouth">Southern</label>
+                                                <label class="form-check-label" for="hemiSouth" data-i18n="southern">Southern</label>
                                             </div>
                                             <div class="form-check">
                                                 <input class="form-check-input" type="radio" name="manualHemisphere"
                                                     value="notsure" id="hemiNotSure">
-                                                <label class="form-check-label" for="hemiNotSure">Not sure</label>
+                                                <label class="form-check-label" for="hemiNotSure" data-i18n="notSure">Not sure</label>
                                             </div>
                                         </div>
                                     </div>
 
                                     <button onclick="generateManualDiagram()"
-                                        class="btn btn-info text-white fw-bold w-100">
+                                        class="btn btn-info text-white fw-bold w-100" data-i18n="generate">
                                         Generate Custom Diagram
                                     </button>
 
                                     <div id="manualLocationInfo"
                                         class="alert alert-primary border-start border-4 border-primary mt-3"
                                         style="display:none;">
-                                        <p class="mb-1"><strong>Location:</strong> <span id="manualInfoCity"></span></p>
-                                        <p class="mb-1"><strong>Country:</strong> <span id="manualInfoCountry"></span>
+                                        <p class="mb-1"><strong data-i18n="locationLabel">Location:</strong> <span id="manualInfoCity"></span></p>
+                                        <p class="mb-1"><strong data-i18n="countryLabel">Country:</strong> <span id="manualInfoCountry"></span>
                                         </p>
-                                        <p class="mb-1"><strong>Mean Yearly Temperature:</strong> <span
+                                        <p class="mb-1"><strong data-i18n="meanTempLabel">Mean Yearly Temperature:</strong> <span
                                                 id="manualInfoMeanTemp"></span></p>
-                                        <p class="mb-0"><strong>Total Yearly Precipitation:</strong> <span
+                                        <p class="mb-0"><strong data-i18n="totalPrecipLabel">Total Yearly Precipitation:</strong> <span
                                                 id="manualInfoTotalPrecip"></span></p>
                                     </div>
                                 </div>
@@ -192,19 +205,18 @@
                     </div>
 
                     <div class="mt-4">
-                        <h5 class="text-primary border-bottom border-primary border-3 pb-2 mb-3">Köppen
-                            Classification</h5>
-                        <p class="text-muted small">Automatically classify the climate based on diagram data</p>
+                        <h5 class="text-primary border-bottom border-primary border-3 pb-2 mb-3" data-i18n="classification">Köppen Classification</h5>
+                        <p class="text-muted small" data-i18n="classificationHelp">Automatically classify the climate based on diagram data</p>
 
                         <button onclick="classifyClimate()" id="classifyBtn"
-                            class="btn btn-danger w-100 fw-bold text-white mb-3"
+                            class="btn btn-danger w-100 fw-bold text-white mb-3" data-i18n="classify"
                             style="display: none; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border:none;">
                             Classify Climate (Köppen)
                         </button>
 
                         <div id="koppenResult" class="text-white p-3 rounded"
                             style="display: none; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                            <h4 class="mb-3">Classification Result</h4>
+                            <h4 class="mb-3" data-i18n="classificationResult">Classification Result</h4>
                             <div id="koppenCode" class="display-4 fw-bold my-2"></div>
                             <div id="koppenDesc" class="p-3 rounded bg-white bg-opacity-25 lh-base"></div>
                         </div>
@@ -214,7 +226,7 @@
                 <!-- Chart Panel (Main Content) -->
                 <div class="col-lg-8 bg-white p-4 d-flex flex-column align-items-center">
                     <div class="chart-controls w-100 d-flex align-items-center gap-3 mb-4" style="max-width: 800px;">
-                        <label for="heightSlider" class="fw-bold text-secondary text-nowrap">Chart Height:</label>
+                        <label for="heightSlider" class="fw-bold text-secondary text-nowrap" data-i18n="chartHeight">Chart Height:</label>
                         <input type="range" class="form-range" id="heightSlider" min="400" max="1000" value="600"
                             step="50" oninput="updateChartHeight(this.value)">
                         <span class="text-primary fw-bold" id="heightValue"
@@ -223,7 +235,7 @@
 
                     <div id="chartContainer" class="w-100 position-relative" style="max-width: 800px; height: 600px;">
                         <div class="welcome-message text-center text-secondary mt-5 pt-5">
-                            <p class="fs-4">Select a city to view<br><strong>its climate diagram</strong></p>
+                            <p class="fs-4" data-i18n="welcome">Select a city to view its climate diagram</p>
                         </div>
                         <canvas id="climateChart" style="display: none;"></canvas>
                     </div>
@@ -233,7 +245,7 @@
                         <table id="monthlyValuesTable" class="visually-hidden"></table>
                     </div>
 
-                    <button class="btn btn-success fw-bold mt-4 w-100" onclick="exportChart()" id="exportBtn"
+                    <button class="btn btn-success fw-bold mt-4 w-100" onclick="exportChart()" id="exportBtn" data-i18n="export"
                         style="max-width: 800px; display: none;">
                         💾 Export as PNG
                     </button>
@@ -243,15 +255,16 @@
     </div>
 
     <!-- Footer -->
-    <footer class="fixed-bottom footer-transparent py-2 small text-secondary shadow-lg">
+    <footer class="footer-transparent py-2 small text-secondary shadow-lg">
         <div class="container text-center">
             <div class="d-flex justify-content-center gap-3 flex-wrap">
                 <a href="https://github.com/scansot064/climate/" target="_blank" rel="noopener"
-                    class="text-decoration-none text-primary fw-bold">GitHub Project</a>
+                    class="text-decoration-none text-primary fw-bold" data-i18n="github">GitHub Project</a>
                 <span class="text-muted">|</span>
                 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
-                    class="text-decoration-none text-primary fw-bold">License CC BY 4.0</a>
+                    class="text-decoration-none text-primary fw-bold" data-i18n="license">License CC BY 4.0</a>
             </div>
+            <p class="mb-0 mt-1" data-i18n="translationDisclaimer">Translations are generated automatically and may contain errors. We accept no responsibility for their accuracy.</p>
         </div>
     </footer>
 
@@ -259,6 +272,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- App Scripts (Ensure this loads after DOM elements are ready) -->
+    <script src="locales.js"></script>
     <script src="scripts.js"></script>
 </body>
 

@@ -2,7 +2,6 @@
 
 body {
     min-height: 100vh;
-    padding-bottom: 80px;
     font-family: 'Plus Jakarta Sans', sans-serif;
 }
 
@@ -77,14 +76,14 @@ h1.display-5 {
 /* Floating Donate Button Position */
 .donate-floating {
     position: fixed;
-    bottom: 80px;
+    bottom: 120px;
     right: 20px;
     z-index: 1050;
 }
 
 @media (max-width: 768px) {
     .donate-floating {
-        bottom: 70px;
+        bottom: 180px;
         right: 10px;
         transform: scale(0.8);
         transform-origin: bottom right;
