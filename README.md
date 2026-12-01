@@ -18,6 +18,9 @@ Precipitation axis consistently starts at zero (0 mm), even when negative temper
 ✔ Global Data Access
 Provides access to climate data for virtually every city above 1000 inhabitants worldwide, covering most countries.
 
+✔ Climate Data Preparation
+Monthly average temperature and rainfall values come from WorldClim's global raster maps, with approximately 1 km cell size and a separate map for each month. A Python raster-processing tool was used to sample the cells containing the geographic coordinates of important towns and cities listed by GeoNames. The sampled values were rounded and cleaned before being organized into the continent CSV files. The resulting data was manually reviewed for outliers and locations with missing data; because there are many locations available, places with no data or clearly erroneous values were removed.
+
 ✔ Köppen Classification
 Integrates an internal, accurate Köppen-Geiger classification algorithm to provide the climate code for the visualized location. Check algorithm in text file.
 
@@ -29,6 +32,9 @@ Each chart includes a fixed-height table of monthly average temperatures and pre
 
 ✔ Languages
 Choose English, Spanish, French, Italian, German, Simplified Chinese, Korean, Japanese, Portuguese, or Russian in the header. Interface text, country names, chart labels, exported charts, and Köppen descriptions follow the selected language. City names and manual inputs remain unchanged. Manual monthly values must be comma-separated, using a decimal point when needed.
+
+✔ Units
+Choose Metric or US in the header to display temperatures in °C or °F and precipitation in mm or inches. For manual data, enter values in the selected units; US inputs are converted to metric before chart calculations so the Gaussen index remains unchanged.
 
 Interface translations and month names are maintained in `locales.js`, in the language order defined by `localeCodes`. English Köppen descriptions are in `koppen-climate-data.json`; translations are in `locales/koppen-<language>.json`, keyed by the same climate codes. Serve the project over HTTP so the browser can load these JSON files.
 

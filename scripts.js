@@ -10,6 +10,7 @@ let isManualInput = false;   // Flag to track if using manual input
 let currentCountryCode = null;
 let koppenData = {};
 let currentLanguage = 'en';
+let currentUnits = 'metric';
 let months = localeMonths[0];
 const translatedKoppenData = {};
 let languageRequest = 0;
@@ -19,6 +20,68 @@ function t(key, params = {}) {
     return text.replace(/\{(\w+)\}/g, (match, name) =>
         Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match
     );
+}
+
+function unitLabel(key) {
+    return currentUnits === 'us'
+        ? t(key).replace('°C', '°F').replace(/mm(?=[）)])|мм(?=\))/g, 'in')
+        : t(key);
+}
+
+function formatTemperatureValue(value) {
+    return currentUnits === 'us' ? (value * 9 / 5 + 32).toFixed(0) : String(value);
+}
+
+function formatPrecipitationValue(value) {
+    return currentUnits === 'us' ? (value / 25.4).toFixed(1) : String(value);
+}
+
+function formatTemperature(value) {
+    return currentUnits === 'us'
+        ? `${formatTemperatureValue(value)} °F`
+        : `${value.toFixed(1)} °C`;
+}
+
+function formatPrecipitation(value) {
+    return currentUnits === 'us'
+        ? `${formatPrecipitationValue(value)} in`
+        : `${value.toFixed(0)} mm`;
+}
+
+function updateClimateSummary(temperatures, precipitation, manual = isManualInput) {
+    const meanTemp = temperatures.reduce((a, b) => a + b, 0) / temperatures.length;
+    const totalPrecip = precipitation.reduce((a, b) => a + b, 0);
+    const prefix = manual ? 'manualInfo' : 'info';
+    document.getElementById(`${prefix}MeanTemp`).textContent = formatTemperature(meanTemp);
+    document.getElementById(`${prefix}TotalPrecip`).textContent = formatPrecipitation(totalPrecip);
+}
+
+function updateManualInputUnitLabels() {
+    document.querySelector('[data-i18n="temperatures"]').textContent = unitLabel('temperatures');
+    document.querySelector('#manualPrecip').closest('.mb-3').querySelector('[data-i18n="precipitation"]').textContent =
+        unitLabel('precipitation');
+}
+
+function setUnits(units) {
+    if (units !== 'metric' && units !== 'us') {
+        console.error('Unsupported units:', units);
+        document.getElementById('unitsSelect').value = currentUnits;
+        return;
+    }
+
+    currentUnits = units;
+    updateManualInputUnitLabels();
+    if (currentTemperatures && currentPrecipitation) {
+        updateClimateSummary(currentTemperatures, currentPrecipitation);
+    }
+    if (chart) {
+        chart.data.datasets[0].label = unitLabel('precipitation');
+        chart.data.datasets[1].label = unitLabel('temperature');
+        chart.options.scales['y-temp'].title.text = unitLabel('temperature');
+        chart.options.scales['y-precip'].title.text = unitLabel('precipitation');
+        updateMonthlyValuesTable(currentTemperatures, currentPrecipitation);
+        chart.update('none');
+    }
 }
 
 function getCountryName(code) {
@@ -58,6 +121,7 @@ async function setLanguage(language) {
     document.querySelectorAll('[data-i18n]').forEach(element => {
         element.textContent = t(element.dataset.i18n);
     });
+    updateManualInputUnitLabels();
     document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
         element.placeholder = t(element.dataset.i18nPlaceholder);
     });
@@ -77,11 +141,11 @@ async function setLanguage(language) {
             chart.options.plugins.title.text = `${currentCityName}, ${currentCountryName}`;
         }
         chart.data.labels = months;
-        chart.data.datasets[0].label = t('precipitation');
-        chart.data.datasets[1].label = t('temperature');
+        chart.data.datasets[0].label = unitLabel('precipitation');
+        chart.data.datasets[1].label = unitLabel('temperature');
         chart.options.plugins.subtitle.text = t('attribution');
-        chart.options.scales['y-temp'].title.text = t('temperature');
-        chart.options.scales['y-precip'].title.text = t('precipitation');
+        chart.options.scales['y-temp'].title.text = unitLabel('temperature');
+        chart.options.scales['y-precip'].title.text = unitLabel('precipitation');
         updateMonthlyValuesTable(currentTemperatures, currentPrecipitation);
         chart.update('none');
     }
@@ -559,11 +623,7 @@ function loadCity() {
     document.getElementById('infoCoords').textContent = `${cityData.lat}°, ${cityData.lon}°`;
 
     // Calculate mean temperature and total precipitation
-    const meanTemp = temperatures.reduce((a, b) => a + b, 0) / temperatures.length;
-    const totalPrecip = precipitation.reduce((a, b) => a + b, 0);
-
-    document.getElementById('infoMeanTemp').textContent = meanTemp.toFixed(1) + ' °C';
-    document.getElementById('infoTotalPrecip').textContent = totalPrecip.toFixed(0) + ' mm';
+    updateClimateSummary(temperatures, precipitation, false);
 
     document.getElementById('locationInfo').style.display = 'block';
 
@@ -599,8 +659,8 @@ function updateMonthlyValuesTable(temperatures, precipitation) {
 
     const body = table.createTBody();
     [
-        [t('averageTemperature'), temperatures],
-        [t('precipitation'), precipitation]
+        [unitLabel('averageTemperature'), temperatures.map(formatTemperatureValue)],
+        [unitLabel('precipitation'), precipitation.map(formatPrecipitationValue)]
     ].forEach(([label, values]) => {
         const row = body.insertRow();
         const heading = document.createElement('th');
@@ -627,8 +687,16 @@ function drawMonthlyValues(chartInstance) {
     const right = chartInstance.chartArea.right;
     const cellWidth = (right - left) / months.length;
     const rows = [
-        { label: '°C', values: chartInstance.data.datasets[1].data, color: 'rgb(255, 99, 132)' },
-        { label: 'mm', values: chartInstance.data.datasets[0].data, color: 'rgb(54, 162, 235)' }
+        {
+            label: currentUnits === 'us' ? '°F' : '°C',
+            values: chartInstance.data.datasets[1].data.map(formatTemperatureValue),
+            color: 'rgb(255, 99, 132)'
+        },
+        {
+            label: currentUnits === 'us' ? 'in' : 'mm',
+            values: chartInstance.data.datasets[0].data.map(formatPrecipitationValue),
+            color: 'rgb(54, 162, 235)'
+        }
     ];
 
     ctx.textBaseline = 'middle';
@@ -732,7 +800,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
             datasets: [
                 {
                     type: 'bar',
-                    label: t('precipitation'),
+                    label: unitLabel('precipitation'),
                     data: precipitation,
                     backgroundColor: 'rgba(54, 162, 235, 0.6)',
                     borderColor: 'rgba(54, 162, 235, 1)',
@@ -744,7 +812,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                 },
                 {
                     type: 'line',
-                    label: t('temperature'),
+                    label: unitLabel('temperature'),
                     data: temperatures,
                     borderColor: 'rgb(255, 99, 132)',
                     backgroundColor: 'rgba(255, 99, 132, 0.1)',
@@ -800,6 +868,16 @@ function generateDiagram(temperatures, precipitation, city, country) {
                         },
                         padding: 15
                     }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function (context) {
+                            const value = context.datasetIndex === 0
+                                ? `${formatPrecipitationValue(context.parsed.y)} ${currentUnits === 'us' ? 'in' : 'mm'}`
+                                : `${formatTemperatureValue(context.parsed.y)} °${currentUnits === 'us' ? 'F' : 'C'}`;
+                            return `${context.dataset.label}: ${value}`;
+                        }
+                    }
                 }
             },
             scales: {
@@ -815,7 +893,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                             weight: 'bold'
                         },
                         callback: function (value) {
-                            return value % 5 === 0 ? value : '';
+                            return value % 5 === 0 ? formatTemperatureValue(value) : '';
                         }
                     },
                     grid: {
@@ -823,7 +901,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                     },
                     title: {
                         display: true,
-                        text: t('temperature'),
+                        text: unitLabel('temperature'),
                         color: 'rgb(255, 99, 132)',
                         font: {
                             size: 14,
@@ -843,7 +921,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                             weight: 'bold'
                         },
                         callback: function (value) {
-                            return value % 10 === 0 ? value : '';
+                            return value % 10 === 0 ? formatPrecipitationValue(value) : '';
                         }
                     },
                     grid: {
@@ -851,7 +929,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                     },
                     title: {
                         display: true,
-                        text: t('precipitation'),
+                        text: unitLabel('precipitation'),
                         color: 'rgb(54, 162, 235)',
                         font: {
                             size: 14,
@@ -928,16 +1006,19 @@ function generateManualDiagram() {
             return;
         }
 
+        const metricTemperatures = currentUnits === 'us'
+            ? temperatures.map(value => (value - 32) * 5 / 9)
+            : temperatures;
+        const metricPrecipitation = currentUnits === 'us'
+            ? precipitation.map(value => value * 25.4)
+            : precipitation;
+
         // Update info display for manual input
         document.getElementById('manualInfoCity').textContent = city;
         document.getElementById('manualInfoCountry').textContent = country;
 
         // Calculate mean temperature and total precipitation
-        const meanTemp = temperatures.reduce((a, b) => a + b, 0) / temperatures.length;
-        const totalPrecip = precipitation.reduce((a, b) => a + b, 0);
-
-        document.getElementById('manualInfoMeanTemp').textContent = meanTemp.toFixed(1) + ' °C';
-        document.getElementById('manualInfoTotalPrecip').textContent = totalPrecip.toFixed(0) + ' mm';
+        updateClimateSummary(metricTemperatures, metricPrecipitation, true);
 
         document.getElementById('manualLocationInfo').style.display = 'block';
 
@@ -947,7 +1028,7 @@ function generateManualDiagram() {
         currentCountryCode = null;
 
         // Generate diagram
-        generateDiagram(temperatures, precipitation, city, country);
+        generateDiagram(metricTemperatures, metricPrecipitation, city, country);
 
     } catch (error) {
         alert(t('parseError', { error: error.message }));

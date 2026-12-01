@@ -41,19 +41,26 @@
             <div class="card-header bg-gradient-primary text-white text-center py-3 border-0">
                 <h1 class="display-6 fw-bold mb-1" data-i18n="pageTitle">Climate Diagram Generator</h1>
                 <p class="lead mb-2 opacity-75 fs-6" data-i18n="subtitle">Select a city from 150,000+ locations worldwide</p>
-                <label for="languageSelect" class="visually-hidden" data-i18n="language">Language</label>
-                <select id="languageSelect" class="form-select form-select-sm w-auto mx-auto" onchange="setLanguage(this.value)">
-                    <option value="en">English</option>
-                    <option value="es">Español</option>
-                    <option value="fr">Français</option>
-                    <option value="it">Italiano</option>
-                    <option value="de">Deutsch</option>
-                    <option value="zh">简体中文</option>
-                    <option value="ko">한국어</option>
-                    <option value="ja">日本語</option>
-                    <option value="pt">Português</option>
-                    <option value="ru">Русский</option>
-                </select>
+                <div class="d-flex justify-content-center align-items-center gap-2">
+                    <label for="languageSelect" class="visually-hidden" data-i18n="language">Language</label>
+                    <select id="languageSelect" class="form-select form-select-sm w-auto" onchange="setLanguage(this.value)">
+                        <option value="en">English</option>
+                        <option value="es">Español</option>
+                        <option value="fr">Français</option>
+                        <option value="it">Italiano</option>
+                        <option value="de">Deutsch</option>
+                        <option value="zh">简体中文</option>
+                        <option value="ko">한국어</option>
+                        <option value="ja">日本語</option>
+                        <option value="pt">Português</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                    <label for="unitsSelect" class="visually-hidden">Units</label>
+                    <select id="unitsSelect" class="form-select form-select-sm w-auto" onchange="setUnits(this.value)">
+                        <option value="metric">Metric</option>
+                        <option value="us">US</option>
+                    </select>
+                </div>
             </div>
 
             <div class="row g-0">
@@ -76,7 +83,6 @@
                                         <label for="continentSelect" class="form-label fw-bold" data-i18n="continent">Continent</label>
                                         <select id="continentSelect" class="form-select" onchange="loadContinent()">
                                             <option value="" data-i18n="selectContinent">-- Select Continent --</option>
-                                            <option value="test" data-i18n="testData">🧪 TEST (Fake Data)</option>
                                             <option value="africa" data-i18n="africa">Africa</option>
                                             <option value="asia" data-i18n="asia">Asia</option>
                                             <option value="europe" data-i18n="europe">Europe</option>
