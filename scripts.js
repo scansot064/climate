@@ -230,6 +230,7 @@ function loadCountry() {
     // Hide location info and chart when country changes
     document.getElementById('locationInfo').style.display = 'none';
     document.getElementById('climateChart').style.display = 'none';
+    document.getElementById('monthlyValues').style.display = 'none';
     document.querySelector('.welcome-message').style.display = 'block';
     document.getElementById('exportBtn').style.display = 'none';
 
@@ -486,6 +487,86 @@ function loadCity() {
 let currentCityName = '';
 let currentCountryName = '';
 
+function updateMonthlyValuesTable(temperatures, precipitation) {
+    const table = document.getElementById('monthlyValuesTable');
+    table.replaceChildren();
+
+    const caption = table.createCaption();
+    caption.textContent = 'Monthly climate values';
+    const header = table.createTHead().insertRow();
+    ['', ...months].forEach(text => {
+        const cell = document.createElement('th');
+        cell.scope = 'col';
+        cell.textContent = text;
+        header.appendChild(cell);
+    });
+
+    const body = table.createTBody();
+    [
+        ['Average temperature (°C)', temperatures],
+        ['Precipitation (mm)', precipitation]
+    ].forEach(([label, values]) => {
+        const row = body.insertRow();
+        const heading = document.createElement('th');
+        heading.scope = 'row';
+        heading.textContent = label;
+        row.appendChild(heading);
+        values.forEach(value => {
+            row.insertCell().textContent = value;
+        });
+    });
+}
+
+function drawMonthlyValues(chartInstance) {
+    const canvas = document.getElementById('monthlyValuesCanvas');
+    const height = 64;
+    const ratio = chartInstance.currentDevicePixelRatio;
+    canvas.width = chartInstance.canvas.width;
+    canvas.height = Math.round(height * ratio);
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(canvas.width / chartInstance.width, 0, 0, canvas.height / height, 0, 0);
+    const scale = chartInstance.scales.x;
+    const left = chartInstance.chartArea.left;
+    const right = chartInstance.chartArea.right;
+    const cellWidth = (right - left) / months.length;
+    const rows = [
+        { label: '°C', values: chartInstance.data.datasets[1].data, color: 'rgb(255, 99, 132)' },
+        { label: 'mm', values: chartInstance.data.datasets[0].data, color: 'rgb(54, 162, 235)' }
+    ];
+
+    ctx.textBaseline = 'middle';
+    ctx.font = '12px Arial, sans-serif';
+    rows.forEach((row, rowIndex) => {
+        const y = rowIndex * 32;
+        ctx.fillStyle = row.color;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.fillText(row.label, left / 2, y + 16, Math.max(left - 4, 1));
+        ctx.font = '12px Arial, sans-serif';
+        ctx.fillStyle = '#333';
+        row.values.forEach((value, index) => {
+            ctx.fillText(String(value), scale.getPixelForValue(index), y + 16, Math.max(cellWidth - 4, 1));
+        });
+    });
+
+    ctx.strokeStyle = '#dee2e6';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= months.length; i++) {
+        const x = left + i * cellWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+    [0, 32, height].forEach(y => {
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(right, y);
+        ctx.stroke();
+    });
+}
+
 // Generate climate diagram
 function generateDiagram(temperatures, precipitation, city, country) {
     // Store current data for Köppen classification and Export
@@ -503,8 +584,10 @@ function generateDiagram(temperatures, precipitation, city, country) {
     document.getElementById('classifyBtn').style.display = 'block';
 
     document.getElementById('climateChart').style.display = 'block';
+    document.getElementById('monthlyValues').style.display = 'block';
     document.querySelector('.welcome-message').style.display = 'none';
     document.getElementById('exportBtn').style.display = 'block';
+    updateMonthlyValuesTable(temperatures, precipitation);
 
     const chartTitle = `${city}, ${country}`;
 
@@ -544,6 +627,10 @@ function generateDiagram(temperatures, precipitation, city, country) {
     const ctx = document.getElementById('climateChart').getContext('2d');
     chart = new Chart(ctx, {
         type: 'bar',
+        plugins: [{
+            id: 'monthlyValues',
+            afterRender: drawMonthlyValues
+        }],
         data: {
             labels: months,
             datasets: [
@@ -684,6 +771,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
             }
         }
     });
+    drawMonthlyValues(chart);
 }
 
 // Generate diagram from manual input
@@ -776,8 +864,20 @@ function exportChart() {
         return;
     }
 
-    const canvas = document.getElementById('climateChart');
+    drawMonthlyValues(chart);
+    const chartCanvas = document.getElementById('climateChart');
+    const valuesCanvas = document.getElementById('monthlyValuesCanvas');
+    const canvas = document.createElement('canvas');
+    canvas.width = chartCanvas.width;
+    canvas.height = chartCanvas.height + valuesCanvas.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(chartCanvas, 0, 0);
+    ctx.drawImage(valuesCanvas, 0, chartCanvas.height);
     canvas.toBlob(function (blob) {
+        if (!blob) {
+            alert('Unable to export the diagram as a PNG.');
+            return;
+        }
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
 
@@ -1006,4 +1106,3 @@ function getKoppenDescription(code) {
 
     return 'Climate classification complete. Code: ' + code;
 }
-

@@ -25,7 +25,7 @@ Integrates an internal, accurate Köppen-Geiger classification algorithm to prov
 Built on a robust foundation of vanilla JavaScript, utilizing popular libraries: Chart.js for rendering professional-grade charts and PapaParse.js for efficient, client-side handling and parsing of raw CSV climate data.
 
 ✔ Output & Usability
-Generated charts are easily exportable in PNG format for research, educational, or professional use.
+Each chart includes a fixed-height table of monthly average temperatures and precipitation, aligned with the months. The table is included when exporting a chart as a PNG.
 
 
 🗺️ Current Roadmap
