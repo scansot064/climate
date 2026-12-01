@@ -36,7 +36,7 @@ Choose English, Spanish, French, Italian, German, Simplified Chinese, Korean, Ja
 ✔ Units
 Choose Metric or US in the header to display temperatures in °C or °F and precipitation in mm or inches. For manual data, enter values in the selected units; US inputs are converted to metric before chart calculations so the Gaussen index remains unchanged.
 
-Interface translations and month names are maintained in `locales.js`, in the language order defined by `localeCodes`. English Köppen descriptions are in `koppen-climate-data.json`; translations are in `locales/koppen-<language>.json`, keyed by the same climate codes. Serve the project over HTTP so the browser can load these JSON files.
+Application JavaScript is in `scripts/`; source CSV, JSON, and text data are in `data/`, with translated Köppen descriptions in `data/locales/`. Interface translations and month names are maintained in `scripts/locales.js`, in the language order defined by `localeCodes`. English Köppen descriptions are in `data/koppen-climate-data.json`; translated descriptions are in `data/locales/koppen-<language>.json`, keyed by the same climate codes. Background images are in `images/`. Serve the project over HTTP so the browser can load these files.
 
 
 🗺️ Current Roadmap

@@ -101,7 +101,7 @@ async function setLanguage(language) {
 
     if (language !== 'en' && !translatedKoppenData[language]) {
         try {
-            const response = await fetch(`locales/koppen-${language}.json`);
+            const response = await fetch(`data/locales/koppen-${language}.json`);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             translatedKoppenData[language] = await response.json();
         } catch (error) {
@@ -168,7 +168,7 @@ window.addEventListener('load', updateParallax);
 // Load country codes from JSON file
 async function loadCountryCodes() {
     try {
-        const response = await fetch('https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/country-codes.json');
+        const response = await fetch('data/country-codes.json');
         if (response.ok) {
             countryNames = await response.json();
             console.log('Country codes loaded:', Object.keys(countryNames).length, 'countries');
@@ -185,7 +185,7 @@ async function loadCountryCodes() {
 // Load Köppen climate descriptions
 async function loadKoppenData() {
     try {
-        const response = await fetch('koppen-climate-data.json');
+        const response = await fetch('data/koppen-climate-data.json');
         if (response.ok) {
             koppenData = await response.json();
             console.log('Köppen data loaded');
@@ -212,7 +212,7 @@ function setRandomBackground() {
     // Apply background
     const bgElement = document.getElementById('parallax-bg');
     if (bgElement) {
-        bgElement.style.backgroundImage = `url('${randomImage}')`;
+        bgElement.style.backgroundImage = `url('images/${randomImage}')`;
         console.log('Background set to:', randomImage);
     } else {
         console.error('Parallax background element not found');
@@ -297,16 +297,15 @@ async function loadContinent() {
         return;
     }
 
-    // GitHub raw URLs
     const continentUrls = {
-        'africa': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Africa.csv',
-        'antarctic': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Antarctic.csv',
-        'arctic': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Arctic.csv',
-        'asia': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Asia.csv',
-        'europe': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Europe.csv',
-        'north-america': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/North_America.csv',
-        'oceania': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/Oceania.csv',
-        'south-america': 'https://raw.githubusercontent.com/scansot064/climate/refs/heads/main/South_America.csv'
+        'africa': 'data/Africa.csv',
+        'antarctic': 'data/Antarctic.csv',
+        'arctic': 'data/Arctic.csv',
+        'asia': 'data/Asia.csv',
+        'europe': 'data/Europe.csv',
+        'north-america': 'data/North_America.csv',
+        'oceania': 'data/Oceania.csv',
+        'south-america': 'data/South_America.csv'
     };
 
     const csvUrl = continentUrls[continent];
