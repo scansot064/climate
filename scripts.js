@@ -893,7 +893,7 @@ function generateDiagram(temperatures, precipitation, city, country) {
                             weight: 'bold'
                         },
                         callback: function (value) {
-                            return value % 5 === 0 ? formatTemperatureValue(value) : '';
+                            return value % 5 === 0 && value <= 40 ? formatTemperatureValue(value) : '';
                         }
                     },
                     grid: {
